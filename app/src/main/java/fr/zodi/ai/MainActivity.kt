@@ -23,6 +23,15 @@ import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +46,8 @@ private const val CONVERSATIONS_KEY = "zodi-conversations-v2"
 
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
+    private lateinit var credentialManager: CredentialManager
+    private lateinit var firebaseAuth: FirebaseAuth
     private lateinit var filePicker: ActivityResultLauncher<Intent>
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingCameraFile: File? = null
@@ -46,6 +57,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        credentialManager = CredentialManager.create(this)
+        firebaseAuth = FirebaseAuth.getInstance()
         window.statusBarColor = Color.rgb(18, 18, 22)
         window.navigationBarColor = Color.rgb(18, 18, 22)
         window.decorView.systemUiVisibility = 0
@@ -156,6 +169,75 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Native Google sign-in for the WebView account screen.
+     * The Google ID token is also returned to the Web app, which creates its
+     * own Firebase JS session for the same ZODIX account.
+     */
+    private suspend fun performNativeGoogleSignIn(requestId: String) {
+        try {
+            val googleIdOption = GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(false)
+                .setServerClientId(getString(R.string.default_web_client_id))
+                .setAutoSelectEnabled(false)
+                .build()
+
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(googleIdOption)
+                .build()
+
+            val response = credentialManager.getCredential(this@MainActivity, request)
+            val credential = response.credential
+            if (credential !is CustomCredential ||
+                credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            ) {
+                sendGoogleSignInResult(requestId, null, "Le compte Google sélectionné n'est pas compatible.")
+                return
+            }
+
+            val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+            val idToken = googleCredential.idToken
+            firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null))
+                .addOnCompleteListener(this@MainActivity) { task ->
+                    if (task.isSuccessful) {
+                        sendGoogleSignInResult(requestId, idToken, null)
+                    } else {
+                        sendGoogleSignInResult(
+                            requestId,
+                            null,
+                            "Firebase n'a pas pu valider le compte Google. Vérifie la configuration Firebase."
+                        )
+                    }
+                }
+        } catch (error: GetCredentialException) {
+            val message = if (error.type.contains("NO_CREDENTIAL", ignoreCase = true)) {
+                "Aucun compte Google disponible sur cet appareil. Ajoute un compte Google puis réessaie."
+            } else {
+                "Connexion Google annulée ou indisponible. Réessaie."
+            }
+            sendGoogleSignInResult(requestId, null, message)
+        } catch (error: Exception) {
+            sendGoogleSignInResult(requestId, null, "La connexion Google a échoué. Réessaie.")
+        }
+    }
+
+    private fun sendGoogleSignInResult(requestId: String, idToken: String?, error: String?) {
+        val requestLiteral = JSONObject.quote(requestId)
+        val tokenLiteral = idToken?.let { JSONObject.quote(it) } ?: "null"
+        val errorLiteral = error?.let { JSONObject.quote(it) } ?: "null"
+        val script = "window.__zodixGoogleSignInResult?.($requestLiteral, $tokenLiteral, $errorLiteral);"
+        if (::webView.isInitialized) webView.post { webView.evaluateJavascript(script, null) }
+    }
+
+    private fun signOutNativeGoogle() {
+        firebaseAuth.signOut()
+        lifecycleScope.launch {
+            runCatching {
+                credentialManager.clearCredentialState(ClearCredentialStateRequest())
+            }
+        }
+    }
+
     private suspend fun checkAndPromptForUpdates(manual: Boolean = false) {
         if (updateCheckInProgress || isFinishing) return
         updateCheckInProgress = true
@@ -244,6 +326,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class NativeBridge {
+        @JavascriptInterface
+        fun signInWithGoogle(requestId: String) {
+            runOnUiThread {
+                lifecycleScope.launch { performNativeGoogleSignIn(requestId) }
+            }
+        }
+
+        @JavascriptInterface
+        fun signOutGoogle() {
+            runOnUiThread { signOutNativeGoogle() }
+        }
+
         @JavascriptInterface
         fun checkForUpdates() {
             runOnUiThread {

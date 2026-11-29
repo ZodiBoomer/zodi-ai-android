@@ -30,6 +30,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import androidx.activity.OnBackPressedCallback
@@ -189,7 +190,7 @@ class MainActivity : ComponentActivity() {
             val response = credentialManager.getCredential(this@MainActivity, request)
             val credential = response.credential
             if (credential !is CustomCredential ||
-                credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                credential.type != TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
             ) {
                 sendGoogleSignInResult(requestId, null, "Le compte Google sélectionné n'est pas compatible.")
                 return
@@ -210,12 +211,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
         } catch (error: GetCredentialException) {
-            val message = if (error.type.contains("NO_CREDENTIAL", ignoreCase = true)) {
-                "Aucun compte Google disponible sur cet appareil. Ajoute un compte Google puis réessaie."
-            } else {
-                "Connexion Google annulée ou indisponible. Réessaie."
-            }
-            sendGoogleSignInResult(requestId, null, message)
+            sendGoogleSignInResult(requestId, null, "Connexion Google annulée ou indisponible. Vérifie qu'un compte Google est configuré sur cet appareil, puis réessaie.")
         } catch (error: Exception) {
             sendGoogleSignInResult(requestId, null, "La connexion Google a échoué. Réessaie.")
         }

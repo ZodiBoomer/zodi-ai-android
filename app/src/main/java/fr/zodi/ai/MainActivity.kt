@@ -242,7 +242,7 @@ class MainActivity : ComponentActivity() {
             if (update != null && !isFinishing) {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Mise à jour ZODIX disponible")
-                    .setMessage("La version 1.7.5.4 est téléchargée et vérifiée. Veux-tu l'installer maintenant ?")
+                    .setMessage("La version 1.8.1 est téléchargée et vérifiée. Veux-tu l'installer maintenant ?")
                     .setPositiveButton("Installer") { _, _ ->
                         runCatching { AppUpdater.install(this@MainActivity, update) }
                             .onFailure {

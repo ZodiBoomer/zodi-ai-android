@@ -33,6 +33,13 @@ jobs:
         run: test -s app/build/outputs/apk/debug/app-debug.apk
       - name: Report debug signing fingerprint
         run: gradle --no-daemon :app:signingReport
+      - name: Upload debug APK for device testing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zodix-android-1.8.0-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
   signed-release:
     name: Build, sign and publish production APK
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch'

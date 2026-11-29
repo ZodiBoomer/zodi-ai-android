@@ -1,0 +1,58 @@
+{
+  "project_info": {
+    "project_number": "33437438126",
+    "project_id": "zodix-fa5a1",
+    "storage_bucket": "zodix-fa5a1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:33437438126:android:cea0b6fdc1a147c204dd3f",
+        "android_client_info": {
+          "package_name": "fr.zodi.ai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "33437438126-li0s315b45e6ortsp1e9pkm55sciq417.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDtWojwp-54DKam-6nho4YF6jEaDWFgcDk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "33437438126-li0s315b45e6ortsp1e9pkm55sciq417.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:33437438126:android:e957e6e71d5352eb04dd3f",
+        "android_client_info": {
+          "package_name": "fr.zodi.ia"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "33437438126-li0s315b45e6ortsp1e9pkm55sciq417.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDtWojwp-54DKam-6nho4YF6jEaDWFgcDk"
+        }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}

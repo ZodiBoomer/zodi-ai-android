@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths: ["app/**", "*.gradle.kts", "gradle.properties", ".github/workflows/build-apk.yml"]
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "release/**"]
     paths: ["app/**", "*.gradle.kts", "gradle.properties", ".github/workflows/build-apk.yml"]
 permissions:
   contents: read
@@ -31,6 +31,8 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify APK exists
         run: test -s app/build/outputs/apk/debug/app-debug.apk
+      - name: Report debug signing fingerprint
+        run: gradle --no-daemon :app:signingReport
   signed-release:
     name: Build, sign and publish production APK
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch'

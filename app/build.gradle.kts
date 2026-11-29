@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// ZODIX 1.8.0 — Firebase Google account authentication
+// ZODIX 1.8.1 — Android authentication and release maintenance
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -23,8 +23,8 @@ android {
         applicationId = "fr.zodi.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = providers.gradleProperty("versionCode").orElse("1080000").get().toInt()
-        versionName = providers.gradleProperty("releaseVersion").orElse("1.8.0").get()
+        versionCode = providers.gradleProperty("versionCode").orElse("1080100").get().toInt()
+        versionName = providers.gradleProperty("releaseVersion").orElse("1.8.1").get()
     }
 
     signingConfigs {
@@ -40,7 +40,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "ZODIX_APP_URL", "\"https://zodi-ai-core-65oitxd1y-zodi4.vercel.app/\"")
+            buildConfigField("String", "ZODIX_APP_URL", "\"https://zodi-ai-core.vercel.app/\"")
         }
         release {
             buildConfigField("String", "ZODIX_APP_URL", "\"https://zodi-ai-core.vercel.app/\"")

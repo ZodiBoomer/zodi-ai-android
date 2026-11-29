@@ -41,8 +41,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-private const val APP_URL = "https://zodi-ai-core.vercel.app/"
-private const val APP_HOST = "zodi-ai-core.vercel.app"
+private val APP_URL = BuildConfig.ZODIX_APP_URL
+private val APP_HOST = Uri.parse(APP_URL).host.orEmpty()
 private const val CONVERSATIONS_KEY = "zodi-conversations-v2"
 
 class MainActivity : ComponentActivity() {

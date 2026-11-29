@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 // ZODIX 1.8.0 — Firebase Google account authentication
 // CI validation branch: native Google sign-in integration
 plugins {
@@ -54,9 +56,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
+    kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.fromTarget("17")
     }
+}
     buildFeatures {
         compose = true
     }

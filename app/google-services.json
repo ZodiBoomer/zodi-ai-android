@@ -14,11 +14,11 @@
       },
       "oauth_client": [
         {
-          "client_id": "33437438126-kvpi075dihpre18qpvregq3fdc8v3u6u.apps.googleusercontent.com",
+          "client_id": "33437438126-ejqbvanqua82d1vsn7ltms500p1ebmo1.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "fr.zodi.ai",
-            "certificate_hash": "2ad8770f5dfba66842a93cbb921148e33d02cf04"
+            "certificate_hash": "08b44c3e93aca518be07b5aa692bdb26a064eeb0"
           }
         },
         {
@@ -51,11 +51,11 @@
       },
       "oauth_client": [
         {
-          "client_id": "33437438126-7j6fe253pqudask6a99kspgp53tfvbvj.apps.googleusercontent.com",
+          "client_id": "33437438126-nvbn7tgn6tuh1ft5tbh9p4d0o8r2ed3a.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "fr.zodi.ia",
-            "certificate_hash": "2ad8770f5dfba66842a93cbb921148e33d02cf04"
+            "certificate_hash": "08b44c3e93aca518be07b5aa692bdb26a064eeb0"
           }
         },
         {

@@ -1,4 +1,5 @@
 // ZODIX 1.8.0 — Firebase Google account authentication
+// CI validation branch: native Google sign-in integration
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")

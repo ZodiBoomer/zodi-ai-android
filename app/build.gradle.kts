@@ -39,7 +39,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "ZODIX_APP_URL", "\"https://zodi-ai-core-65oitxd1y-zodi4.vercel.app/\"")
+        }
         release {
+            buildConfigField("String", "ZODIX_APP_URL", "\"https://zodi-ai-core.vercel.app/\"")
             isMinifyEnabled = false
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
@@ -62,6 +66,7 @@ android {
 }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

@@ -36,7 +36,7 @@ jobs:
       - name: Upload debug APK for CI diagnostics
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: zodix-android-1.8.5-debug
+          name: zodix-android-1.8.6-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
@@ -125,7 +125,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle --no-daemon :app:assembleRelease -PversionCode=1080500 -PreleaseVersion=1.8.5
+        run: gradle --no-daemon :app:assembleRelease -PversionCode=1080600 -PreleaseVersion=1.8.6
       - name: Verify signed release APK
         shell: bash
         run: |
@@ -139,7 +139,7 @@ jobs:
         run: |
           apk="app/build/outputs/apk/release/app-release.apk"
           sha256="$(sha256sum "$apk" | awk '{print $1}')"
-          version="1.8.5"
+          version="1.8.6"
           cat > latest-android.json <<EOF
           {
             "schemaVersion": 1,

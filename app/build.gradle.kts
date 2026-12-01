@@ -23,8 +23,8 @@ android {
         applicationId = "fr.zodi.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = providers.gradleProperty("versionCode").orElse("1080100").get().toInt()
-        versionName = providers.gradleProperty("releaseVersion").orElse("1.8.3").get()
+        versionCode = providers.gradleProperty("versionCode").orElse("1080600").get().toInt()
+        versionName = providers.gradleProperty("releaseVersion").orElse("1.8.6").get()
     }
 
     signingConfigs {

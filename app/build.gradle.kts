@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// ZODIX 1.8.6 — Android authentication and release maintenance
+// ZODIX 1.8.7 — Android authentication and release maintenance
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -23,8 +23,8 @@ android {
         applicationId = "fr.zodi.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = providers.gradleProperty("versionCode").orElse("1080600").get().toInt()
-        versionName = providers.gradleProperty("releaseVersion").orElse("1.8.6").get()
+        versionCode = providers.gradleProperty("versionCode").orElse("1080700").get().toInt()
+        versionName = providers.gradleProperty("releaseVersion").orElse("1.8.7").get()
     }
 
     signingConfigs {

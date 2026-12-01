@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// ZODIX 1.8.3 — Android authentication and release maintenance
+// ZODIX 1.8.5 — Android authentication and release maintenance
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")

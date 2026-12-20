@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             // Respect the device-width viewport and let the shared responsive UI control layout.
-            settings.useWideViewport = true
+            settings.useWideViewPort = true
             settings.loadWithOverviewMode = false
             settings.setSupportZoom(false)
             settings.builtInZoomControls = false

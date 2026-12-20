@@ -31,6 +31,13 @@ gradle --no-daemon :app:assembleDebug
 
 APK générée : `app/build/outputs/apk/debug/app-debug.apk`.
 
+## Connexion Google et signature de l'APK
+
+- La connexion Google Android (Credential Manager + Firebase) dépend de l'empreinte SHA-1 de la clé qui signe l'APK.
+- Utilise l'APK signée publiée dans `ZodiBoomer/zodi-ai-releases-publique`. L'APK de debug produite par la CI est signée avec une clé temporaire non enregistrée dans Firebase : la connexion Google y échoue, elle sert uniquement au diagnostic.
+- Le workflow refuse de publier une APK de production si l'empreinte SHA-1 de la keystore de signature n'est pas enregistrée pour `fr.zodi.ai` dans `app/google-services.json`. Pour corriger : ajouter l'empreinte affichée dans le journal du workflow dans Firebase (Paramètres du projet > Tes applications > Android `fr.zodi.ai` > Ajouter une empreinte), télécharger le nouveau `google-services.json`, le commiter, puis relancer le build.
+- Le client OAuth utilisé par l'application est le client Web Firebase (`default_web_client_id`).
+
 ## Sécurité et limites
 
 - L'application ne contient aucune clé OpenAI/OpenRouter.

@@ -36,7 +36,7 @@ jobs:
       - name: Upload debug APK for CI diagnostics
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: zodix-android-1.8.7-debug
+          name: zodix-android-1.8.8-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
@@ -119,13 +119,37 @@ jobs:
           mkdir -p "$RUNNER_TEMP/android-signing"
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/android-signing/release.jks"
           test -s "$RUNNER_TEMP/android-signing/release.jks"
+      - name: Verify Google Sign-In certificate fingerprint
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          sha1="$(keytool -list -v -keystore "$RUNNER_TEMP/android-signing/release.jks" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" | awk '/SHA1:/{gsub(":", "", $2); print tolower($2); exit}')"
+          test -n "$sha1"
+          echo "Release certificate SHA-1: $sha1"
+          registered="$(python3 - <<'PY'
+          import json
+          data = json.load(open("app/google-services.json"))
+          for client in data.get("client", []):
+              info = client.get("client_info", {}).get("android_client_info", {})
+              if info.get("package_name") == "fr.zodi.ai":
+                  for oauth in client.get("oauth_client", []):
+                      if oauth.get("client_type") == 1:
+                          print(str(oauth.get("android_info", {}).get("certificate_hash", "")).lower())
+          PY
+          )"
+          if ! grep -qx "$sha1" <<< "$registered"; then
+            echo "::error::Google Sign-In would fail in this APK: SHA-1 $sha1 is not registered for fr.zodi.ai in app/google-services.json. Add this fingerprint to the Android OAuth client in Firebase (Project settings > Your apps > Android fr.zodi.ai > Add fingerprint), download the updated google-services.json, commit it, then rebuild."
+            exit 1
+          fi
       - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/android-signing/release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle --no-daemon :app:assembleRelease -PversionCode=1080700 -PreleaseVersion=1.8.7
+        run: gradle --no-daemon :app:assembleRelease -PversionCode=1080800 -PreleaseVersion=1.8.8
       - name: Verify signed release APK
         shell: bash
         run: |
@@ -139,7 +163,7 @@ jobs:
         run: |
           apk="app/build/outputs/apk/release/app-release.apk"
           sha256="$(sha256sum "$apk" | awk '{print $1}')"
-          version="1.8.7"
+          version="1.8.8"
           cat > latest-android.json <<EOF
           {
             "schemaVersion": 1,

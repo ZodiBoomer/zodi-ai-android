@@ -20,6 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.provider.MediaStore
+import android.util.Log
 import androidx.core.content.FileProvider
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -27,7 +28,11 @@ import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
+import androidx.credentials.exceptions.GetCredentialUnsupportedException
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
@@ -90,7 +95,7 @@ class MainActivity : ComponentActivity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             // Respect the device-width viewport and let the shared responsive UI control layout.
-            settings.useWideViewPort = true
+            settings.useWideViewport = true
             settings.loadWithOverviewMode = false
             settings.setSupportZoom(false)
             settings.builtInZoomControls = false
@@ -177,43 +182,76 @@ class MainActivity : ComponentActivity() {
      */
     private suspend fun performNativeGoogleSignIn(requestId: String) {
         try {
-            val googleIdOption = GetGoogleIdOption.Builder()
-                .setFilterByAuthorizedAccounts(false)
-                .setServerClientId(getString(R.string.default_web_client_id))
-                .setAutoSelectEnabled(false)
-                .build()
-
-            val request = GetCredentialRequest.Builder()
-                .addCredentialOption(googleIdOption)
-                .build()
-
-            val response = credentialManager.getCredential(this@MainActivity, request)
-            val credential = response.credential
-            if (credential !is CustomCredential ||
-                credential.type != TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-            ) {
-                sendGoogleSignInResult(requestId, null, "Le compte Google sélectionné n'est pas compatible.")
+            val serverClientId = getString(R.string.default_web_client_id)
+            // First try the account already authorized on this device (no UI),
+            // then show the Google account picker when nothing is remembered yet.
+            val credential = requestGoogleIdCredential(serverClientId, filterByAuthorizedAccounts = true, autoSelect = true)
+                ?: requestGoogleIdCredential(serverClientId, filterByAuthorizedAccounts = false, autoSelect = false)
+            if (credential == null) {
+                sendGoogleSignInResult(requestId, null, "Le compte Google sélectionné n'est pas compatible avec ZODIX. Réessaie avec un autre compte.")
                 return
             }
 
             val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
             val idToken = googleCredential.idToken
+            if (idToken.isBlank()) {
+                sendGoogleSignInResult(requestId, null, "Google n'a pas renvoyé de jeton d'identité. Réessaie.")
+                return
+            }
             firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null))
                 .addOnCompleteListener(this@MainActivity) { task ->
                     if (task.isSuccessful) {
                         sendGoogleSignInResult(requestId, idToken, null)
                     } else {
+                        Log.w(TAG, "Firebase rejected the Google ID token", task.exception)
                         sendGoogleSignInResult(
                             requestId,
                             null,
-                            "Firebase n'a pas pu valider le compte Google. Vérifie la configuration Firebase."
+                            "Firebase a refusé le compte Google. Vérifie que l'empreinte SHA-1 de cette APK est enregistrée dans Firebase pour fr.zodi.ai, puis réessaie."
                         )
                     }
                 }
+        } catch (error: GetCredentialCancellationException) {
+            Log.w(TAG, "Google sign-in canceled", error)
+            sendGoogleSignInResult(requestId, null, "Connexion Google annulée.")
+        } catch (error: NoCredentialException) {
+            Log.w(TAG, "No Google account available", error)
+            sendGoogleSignInResult(requestId, null, "Aucun compte Google n'est disponible sur cet appareil. Ajoute un compte Google dans les réglages Android puis réessaie.")
+        } catch (error: GetCredentialProviderConfigurationException) {
+            Log.w(TAG, "Credential provider missing or outdated", error)
+            sendGoogleSignInResult(requestId, null, "Google Play Services est absent ou trop ancien sur cet appareil. Mets-le à jour puis réessaie.")
+        } catch (error: GetCredentialUnsupportedException) {
+            Log.w(TAG, "Credential Manager unsupported", error)
+            sendGoogleSignInResult(requestId, null, "La connexion Google n'est pas disponible sur cet appareil.")
         } catch (error: GetCredentialException) {
-            sendGoogleSignInResult(requestId, null, "Connexion Google annulée ou indisponible. Vérifie qu'un compte Google est configuré sur cet appareil, puis réessaie.")
+            Log.w(TAG, "Google sign-in failed (${error.type})", error)
+            sendGoogleSignInResult(requestId, null, "La connexion Google a échoué. Si tu n'as pas annulé, vérifie le compte Google de l'appareil puis réessaie.")
         } catch (error: Exception) {
+            Log.w(TAG, "Google sign-in failed", error)
             sendGoogleSignInResult(requestId, null, "La connexion Google a échoué. Réessaie.")
+        }
+    }
+
+    /** Returns the Google credential, or null when no authorized account is remembered yet. */
+    private suspend fun requestGoogleIdCredential(
+        serverClientId: String,
+        filterByAuthorizedAccounts: Boolean,
+        autoSelect: Boolean
+    ): CustomCredential? {
+        val googleIdOption = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(filterByAuthorizedAccounts)
+            .setServerClientId(serverClientId)
+            .setAutoSelectEnabled(autoSelect)
+            .build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(googleIdOption)
+            .build()
+        return try {
+            val credential = credentialManager.getCredential(this@MainActivity, request).credential
+            if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) credential else null
+        } catch (error: NoCredentialException) {
+            // No previously authorized account: the caller falls back to the account picker.
+            if (filterByAuthorizedAccounts) null else throw error
         }
     }
 
@@ -242,7 +280,7 @@ class MainActivity : ComponentActivity() {
             if (update != null && !isFinishing) {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Mise à jour ZODIX disponible")
-                    .setMessage("La version 1.8.1 est téléchargée et vérifiée. Veux-tu l'installer maintenant ?")
+                    .setMessage("La nouvelle version de ZODIX est téléchargée et vérifiée. Veux-tu l'installer maintenant ?")
                     .setPositiveButton("Installer") { _, _ ->
                         runCatching { AppUpdater.install(this@MainActivity, update) }
                             .onFailure {
@@ -436,5 +474,9 @@ class MainActivity : ComponentActivity() {
         webView.removeJavascriptInterface("ZodiNative")
         webView.destroy()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "ZodixAuth"
     }
 }
